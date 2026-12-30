@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
   if (userError || !user) return Response.json({ error: "Invalid session." }, { status: 401, headers: corsHeaders });
 
   const { data: profile } = await userClient.from("profiles").select("role").eq("id", user.id).single();
-  if (profile?.role !== "HR") return Response.json({ error: "Only HR can invite employees." }, { status: 403, headers: corsHeaders });
+  if (!["HR", "Admin"].includes(profile?.role || "")) return Response.json({ error: "Only HR or Admin can invite employees." }, { status: 403, headers: corsHeaders });
 
   const body = await req.json().catch(() => ({}));
   const email = String(body.email || "").trim().toLowerCase();
