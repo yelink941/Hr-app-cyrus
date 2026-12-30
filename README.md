@@ -29,3 +29,30 @@ Data stays in the current browser and is not synced between devices. There is no
 
 ## Roadmap
 Department CRUD, attendance, dynamic forms and approvals, Excel/PDF/Word import/export, then Spring Boot + PostgreSQL + secure authentication.
+
+## Current frontend demo features
+
+- Demo role login: Admin, HR, and Employee.
+- Employee create, edit, delete, and search.
+- Department create and delete (a department cannot be deleted while employees are assigned to it).
+- Manual employee attendance check-in/check-out and attendance history.
+- Dynamic form builder with text, long-text, date, number, and email fields; employee submissions; Admin/HR review.
+- Employee import from Excel (.xlsx) or CSV.
+- Employee and attendance export to Excel (.xlsx); employee reports can also be printed/saved as PDF and exported as Word-compatible .doc files.
+- Data is stored in browser LocalStorage. This is a demonstration only, not secure storage for real employee information.
+
+### Demo accounts
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@hrdemo.com | Admin@123 |
+| HR | hr@hrdemo.com | Hr@12345 |
+| Employee | employee@hrdemo.com | Emp@12345 |
+
+### Import template
+
+The first row should contain column headers. Supported employee columns include id, name, email, department, job (or job title), status, and joined (or joined date). The name and email columns are required. Excel import reads the first worksheet.
+
+### Important demo limitations
+
+Role login is a client-side demo gate, not real authentication. Users can inspect or modify LocalStorage, and data does not sync between browsers or devices. PDF and Word are export formats; structured employee import currently supports Excel and CSV. A Spring Boot API with PostgreSQL and server-side authorization is required before using real HR data.
