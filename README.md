@@ -96,3 +96,16 @@ Do not add a Supabase service-role/secret key to frontend environment variables 
 - Run the updated `supabase/schema.sql` in the PeopleOS Supabase SQL Editor. It adds separate latitude/longitude columns for check-in and check-out.
 - Employee attendance buttons request browser GPS permission only when clicked. Coordinates and timestamps are saved in Supabase. HR can open each recorded point in Google Maps. GPS requires HTTPS (Vercel provides HTTPS) and device location permission.
 - Existing attendance history stored only in browser LocalStorage is not automatically migrated to Supabase.
+
+
+## Employee-specific attendance geofencing
+
+HR/Admin assigns an office location and an individual allowed radius to each employee from **Employees → Add/Edit employee**.
+
+- Enter the office latitude and longitude, or stand at the office and click **Use my current GPS location for this office**.
+- Set the employee's allowed radius in meters (for example, 50, 100, 200, or 500).
+- The employee can check in and check out only when the device GPS position is within that assigned radius.
+- The app checks the distance before submitting, and a PostgreSQL trigger in Supabase checks it again so a client-side bypass cannot submit an out-of-area attendance record.
+- The device location is requested only when Check in or Check out is clicked. No continuous/background tracking is used.
+
+After updating the code, run the latest complete `supabase/schema.sql` in the PeopleOS Supabase SQL Editor, then redeploy the Vercel project. Existing employee rows will have a default radius of 100 meters but no office coordinates; HR must edit each employee and assign coordinates before attendance is enabled. Employee directory rows are stored in the Supabase `employees` table so the assignment is shared across devices.
