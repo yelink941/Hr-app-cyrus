@@ -75,6 +75,12 @@ create table if not exists public.attendance (
   created_at timestamptz not null default now()
 );
 
+-- GPS is captured only when an employee checks in or checks out.
+alter table public.attendance add column if not exists check_in_latitude double precision;
+alter table public.attendance add column if not exists check_in_longitude double precision;
+alter table public.attendance add column if not exists check_out_latitude double precision;
+alter table public.attendance add column if not exists check_out_longitude double precision;
+
 create table if not exists public.leave_requests (
   id text primary key,
   employee_email text not null,
