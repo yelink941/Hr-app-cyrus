@@ -56,3 +56,28 @@ The first row should contain column headers. Supported employee columns include 
 ### Important demo limitations
 
 Role login is a client-side demo gate, not real authentication. Users can inspect or modify LocalStorage, and data does not sync between browsers or devices. PDF and Word are export formats; structured employee import currently supports Excel and CSV. A Spring Boot API with PostgreSQL and server-side authorization is required before using real HR data.
+
+
+## Supabase setup (Free project)
+
+This repository now includes a Supabase client and the initial database/RLS schema.
+
+1. In the dedicated PeopleOS Supabase project, open **SQL Editor**.
+2. Run the complete script in `supabase/schema.sql`.
+3. Create the first HR user in **Authentication → Users → Add user** (confirm the email or use the dashboard's confirmed-user option).
+4. Promote that user to HR by running the following SQL, replacing the email:
+
+```sql
+update public.profiles
+set role = 'HR'
+where id = (select id from auth.users where email = 'your-hr-email@example.com');
+```
+
+5. In the Vercel project settings, add these Environment Variables for Production, Preview, and Development:
+   - `VITE_SUPABASE_URL` = the PeopleOS project URL
+   - `VITE_SUPABASE_ANON_KEY` = the PeopleOS publishable key (or legacy anon key)
+6. Redeploy the Vercel project.
+
+Do not add a Supabase service-role/secret key to frontend environment variables or commit it to GitHub.
+
+**Current integration status:** Supabase email/password authentication is wired into the login screen. The existing HR feature data still uses browser LocalStorage at this stage; database CRUD/synchronization is the next integration step. Do not use this build for real employee records until that data layer is connected and tested.
