@@ -81,3 +81,18 @@ where id = (select id from auth.users where email = 'your-hr-email@example.com')
 Do not add a Supabase service-role/secret key to frontend environment variables or commit it to GitHub.
 
 **Current integration status:** Supabase email/password authentication is wired into the login screen. The existing HR feature data still uses browser LocalStorage at this stage; database CRUD/synchronization is the next integration step. Do not use this build for real employee records until that data layer is connected and tested.
+
+
+## Employee registration, invitations, and attendance GPS
+
+- The login screen allows public self-registration only as an Employee. The database trigger always assigns the `Employee` role; do not expose HR role selection in the browser.
+- HR adds an employee from the Employees page. The app calls the `invite-employee` Supabase Edge Function, which verifies the signed-in HR profile and sends a Supabase Auth invitation email.
+- Deploy the function from the repository root with the Supabase CLI:
+  ```bash
+  supabase functions deploy invite-employee
+  supabase secrets set SUPABASE_SERVICE_ROLE_KEY=YOUR_PEOPLEOS_SERVICE_ROLE_KEY
+  ```
+  The service-role key is a server-only Edge Function secret. Never put it in Vercel frontend environment variables or commit it to GitHub. The project URL and anon/publishable key remain the Vercel frontend variables.
+- Run the updated `supabase/schema.sql` in the PeopleOS Supabase SQL Editor. It adds separate latitude/longitude columns for check-in and check-out.
+- Employee attendance buttons request browser GPS permission only when clicked. Coordinates and timestamps are saved in Supabase. HR can open each recorded point in Google Maps. GPS requires HTTPS (Vercel provides HTTPS) and device location permission.
+- Existing attendance history stored only in browser LocalStorage is not automatically migrated to Supabase.
