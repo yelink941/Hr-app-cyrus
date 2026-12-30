@@ -64,6 +64,67 @@ alter table public.employees add column if not exists office_latitude double pre
 alter table public.employees add column if not exists office_longitude double precision;
 alter table public.employees add column if not exists allowed_radius_meters integer not null default 100;
 
+-- Keep the HR employee directory in sync with Supabase Auth registrations.
+-- New self-registrations and HR invitations both receive an Employee directory row.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  employee_name text;
+begin
+  employee_name := coalesce(
+    nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
+    split_part(coalesce(new.email, ''), '@', 1)
+  );
+
+  insert into public.profiles (id, full_name, role)
+  values (new.id, employee_name, 'Employee')
+  on conflict (id) do update
+    set full_name = excluded.full_name;
+
+  insert into public.employees (
+    id, name, email, department, job, status, joined, initials, tone
+  )
+  values (
+    'USR-' || upper(substr(replace(new.id::text, '-', ''), 1, 10)),
+    employee_name,
+    lower(new.email),
+    '',
+    '',
+    'Active',
+    current_date,
+    upper(left(employee_name, 2)),
+    'blue'
+  )
+  on conflict (email) do update
+    set name = excluded.name;
+
+  return new;
+end;
+$;
+
+-- Backfill accounts that registered before this synchronization was installed.
+insert into public.employees (
+  id, name, email, department, job, status, joined, initials, tone
+)
+select
+  'USR-' || upper(substr(replace(u.id::text, '-', ''), 1, 10)),
+  coalesce(nullif(trim(p.full_name), ''), split_part(coalesce(u.email, ''), '@', 1)),
+  lower(u.email),
+  '',
+  '',
+  'Active',
+  coalesce(u.created_at::date, current_date),
+  upper(left(coalesce(nullif(trim(p.full_name), ''), split_part(coalesce(u.email, ''), '@', 1)), 2)),
+  'blue'
+from auth.users u
+left join public.profiles p on p.id = u.id
+where u.email is not null
+on conflict (email) do nothing;
+
 create table if not exists public.departments (
   name text primary key,
   created_at timestamptz not null default now()
