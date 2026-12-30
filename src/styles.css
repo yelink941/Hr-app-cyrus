@@ -9,3 +9,5 @@
 @media(max-width:700px){.action-wrap{align-items:stretch}.action-wrap>*{flex:1}.attendance-action{align-items:flex-start;gap:10px;flex-direction:column}.builder-field{grid-template-columns:1fr 100px}.builder-field .check-label{grid-column:1}.builder-field .icon-button{grid-column:2;grid-row:2;justify-self:end}.login-card{padding:23px}}
 
 .auth-error{background:#fff1f2;border:1px solid #f5d2d7;border-radius:7px;color:#b65e6c;padding:10px;font-size:10px;line-height:1.5}.login-card .primary:disabled{opacity:.55;cursor:not-allowed}
+
+.field-help{font-size:10px;line-height:1.6;color:#929bab;margin:-4px 0 10px}.modal>button.secondary{margin:0 0 13px}
