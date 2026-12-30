@@ -35,7 +35,7 @@ export default function App(){
  const [page,setPage]=useState("Overview"),[employees,setEmployees]=useState(()=>load("peopleos_employees",seed)),[requests,setRequests]=useState(()=>load("peopleos_requests",seedRequests));
  const [departments,setDepartments]=useState(()=>load("peopleos_departments",seedDepartments)),[attendance,setAttendance]=useState(()=>load("peopleos_attendance",[])),[forms,setForms]=useState(()=>load("peopleos_forms",seedForms)),[submissions,setSubmissions]=useState(()=>load("peopleos_submissions",[]));
  const [user,setUser]=useState(()=>load("peopleos_user",null)),[search,setSearch]=useState(""),[modal,setModal]=useState(""),[editing,setEditing]=useState(null),[mobile,setMobile]=useState(false),[toast,setToast]=useState(""),[formDraft,setFormDraft]=useState({title:"",description:"",fields:[{id:Date.now(),label:"",type:"text",required:false}]}),[selectedForm,setSelectedForm]=useState(null);
- const role=user?.role||"Employee",canManage=role==="HR";
+ const role=user?.role||"Employee",canManage=role==="HR"||role==="Admin";
  const active=employees.filter(e=>e.status==="Active").length,pending=requests.filter(r=>r.status==="Pending").length;
  const filtered=useMemo(()=>employees.filter(e=>[e.name,e.email,e.department,e.job,e.id].join(" ").toLowerCase().includes(search.toLowerCase())&&(canManage||e.email===user?.email)),[employees,search,canManage,user]);
  const notify=s=>{setToast(s);setTimeout(()=>setToast(""),2600)};
