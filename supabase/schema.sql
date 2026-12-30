@@ -124,7 +124,13 @@ begin
   if tg_op = 'INSERT' then
     actual_lat := new.check_in_latitude;
     actual_lon := new.check_in_longitude;
-  elsif new.check_out is distinct from old.check_out then
+  elsif new.check_in_latitude is distinct from old.check_in_latitude
+     or new.check_in_longitude is distinct from old.check_in_longitude then
+    actual_lat := new.check_in_latitude;
+    actual_lon := new.check_in_longitude;
+  elsif new.check_out is distinct from old.check_out
+     or new.check_out_latitude is distinct from old.check_out_latitude
+     or new.check_out_longitude is distinct from old.check_out_longitude then
     actual_lat := new.check_out_latitude;
     actual_lon := new.check_out_longitude;
   else
@@ -154,7 +160,7 @@ $;
 
 drop trigger if exists peopleos_attendance_geofence on public.attendance;
 create trigger peopleos_attendance_geofence
-before insert or update of check_out, check_out_latitude, check_out_longitude
+before insert or update of check_in_latitude, check_in_longitude, check_out, check_out_latitude, check_out_longitude
 on public.attendance
 for each row execute function public.enforce_peopleos_attendance_geofence();
 
