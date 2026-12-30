@@ -4,7 +4,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import * as XLSX from "xlsx";
 
 const seed = [
- {id:"EMP-001",name:"Aung Min Khant",email:"aung.min@company.com",department:"Engineering",job:"Software Engineer",status:"Active",joined:"2024-03-12",initials:"AM",tone:"blue"},
+ {id:"EMP-001",name:"Aung Min Khant",email:"employee@hrdemo.com",department:"Engineering",job:"Software Engineer",status:"Active",joined:"2024-03-12",initials:"AM",tone:"blue"},
  {id:"EMP-002",name:"Su Mon Thiri",email:"su.mon@company.com",department:"Human Resources",job:"HR Specialist",status:"Active",joined:"2023-11-06",initials:"ST",tone:"rose"},
  {id:"EMP-003",name:"Kyaw Zin Htet",email:"kyaw.zin@company.com",department:"Design",job:"Product Designer",status:"On leave",joined:"2024-01-18",initials:"KZ",tone:"violet"},
  {id:"EMP-004",name:"Ei Phyu Phyu",email:"ei.phyu@company.com",department:"Finance",job:"Accountant",status:"Active",joined:"2022-08-22",initials:"EP",tone:"amber"},
