@@ -60,7 +60,7 @@ set search_path = ''
 as $$
   select exists (
     select 1 from public.profiles
-    where id = (select auth.uid()) and role = 'HR'
+    where id = (select auth.uid()) and role in ('HR', 'Admin')
   );
 $$;
 
