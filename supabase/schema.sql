@@ -1,0 +1,190 @@
+-- PeopleOS initial Supabase schema
+-- Run this in Supabase SQL Editor for the NEW PeopleOS project only.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null default '',
+  role text not null default 'Employee' check (role in ('HR','Employee')),
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, full_name, role)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1)),
+    'Employee'
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created_peopleos on auth.users;
+create trigger on_auth_user_created_peopleos
+after insert on auth.users
+for each row execute procedure public.handle_new_user();
+
+create or replace function public.is_peopleos_hr()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and role = 'HR'
+  );
+$$;
+
+create table if not exists public.employees (
+  id text primary key,
+  name text not null,
+  email text not null unique,
+  department text not null default '',
+  job text not null default '',
+  status text not null default 'Active',
+  joined date not null default current_date,
+  initials text not null default '',
+  tone text not null default 'blue',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.departments (
+  name text primary key,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.attendance (
+  id text primary key,
+  employee_email text not null,
+  employee_name text not null,
+  work_date date not null,
+  check_in text not null default '',
+  check_out text not null default '',
+  hours numeric(8,2),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.leave_requests (
+  id text primary key,
+  employee_email text not null,
+  employee_name text not null,
+  employee_initials text not null default '',
+  request_type text not null,
+  dates text not null default '',
+  duration text not null default '',
+  status text not null default 'Pending',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.forms (
+  id text primary key,
+  title text not null,
+  description text not null default '',
+  fields jsonb not null default '[]'::jsonb,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.form_submissions (
+  id text primary key,
+  form_id text not null references public.forms(id) on delete cascade,
+  title text not null,
+  employee_name text not null,
+  employee_email text not null,
+  data jsonb not null default '{}'::jsonb,
+  status text not null default 'Pending',
+  submitted_on date not null default current_date,
+  created_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+alter table public.employees enable row level security;
+alter table public.departments enable row level security;
+alter table public.attendance enable row level security;
+alter table public.leave_requests enable row level security;
+alter table public.forms enable row level security;
+alter table public.form_submissions enable row level security;
+
+drop policy if exists "profiles_read_self_or_hr" on public.profiles;
+create policy "profiles_read_self_or_hr" on public.profiles
+for select to authenticated using (id = (select auth.uid()) or public.is_peopleos_hr());
+
+drop policy if exists "employees_read_self_or_hr" on public.employees;
+create policy "employees_read_self_or_hr" on public.employees
+for select to authenticated using (public.is_peopleos_hr() or lower(email) = lower((select auth.jwt() ->> 'email')));
+
+drop policy if exists "employees_hr_write" on public.employees;
+create policy "employees_hr_write" on public.employees
+for all to authenticated using (public.is_peopleos_hr()) with check (public.is_peopleos_hr());
+
+drop policy if exists "departments_read_authenticated" on public.departments;
+create policy "departments_read_authenticated" on public.departments
+for select to authenticated using (true);
+
+drop policy if exists "departments_hr_write" on public.departments;
+create policy "departments_hr_write" on public.departments
+for all to authenticated using (public.is_peopleos_hr()) with check (public.is_peopleos_hr());
+
+drop policy if exists "attendance_read_self_or_hr" on public.attendance;
+create policy "attendance_read_self_or_hr" on public.attendance
+for select to authenticated using (public.is_peopleos_hr() or lower(employee_email) = lower((select auth.jwt() ->> 'email')));
+
+drop policy if exists "attendance_insert_self_or_hr" on public.attendance;
+create policy "attendance_insert_self_or_hr" on public.attendance
+for insert to authenticated with check (public.is_peopleos_hr() or lower(employee_email) = lower((select auth.jwt() ->> 'email')));
+
+drop policy if exists "attendance_update_self_or_hr" on public.attendance;
+create policy "attendance_update_self_or_hr" on public.attendance
+for update to authenticated using (public.is_peopleos_hr() or lower(employee_email) = lower((select auth.jwt() ->> 'email'))) with check (public.is_peopleos_hr() or lower(employee_email) = lower((select auth.jwt() ->> 'email')));
+
+drop policy if exists "leave_read_self_or_hr" on public.leave_requests;
+create policy "leave_read_self_or_hr" on public.leave_requests
+for select to authenticated using (public.is_peopleos_hr() or lower(employee_email) = lower((select auth.jwt() ->> 'email')));
+
+drop policy if exists "leave_insert_self" on public.leave_requests;
+create policy "leave_insert_self" on public.leave_requests
+for insert to authenticated with check (lower(employee_email) = lower((select auth.jwt() ->> 'email')));
+
+drop policy if exists "leave_hr_update" on public.leave_requests;
+create policy "leave_hr_update" on public.leave_requests
+for update to authenticated using (public.is_peopleos_hr()) with check (public.is_peopleos_hr());
+
+drop policy if exists "forms_read_active_or_hr" on public.forms;
+create policy "forms_read_active_or_hr" on public.forms
+for select to authenticated using (active = true or public.is_peopleos_hr());
+
+drop policy if exists "forms_hr_write" on public.forms;
+create policy "forms_hr_write" on public.forms
+for all to authenticated using (public.is_peopleos_hr()) with check (public.is_peopleos_hr());
+
+drop policy if exists "submissions_read_self_or_hr" on public.form_submissions;
+create policy "submissions_read_self_or_hr" on public.form_submissions
+for select to authenticated using (public.is_peopleos_hr() or lower(employee_email) = lower((select auth.jwt() ->> 'email')));
+
+drop policy if exists "submissions_insert_self" on public.form_submissions;
+create policy "submissions_insert_self" on public.form_submissions
+for insert to authenticated with check (lower(employee_email) = lower((select auth.jwt() ->> 'email')));
+
+drop policy if exists "submissions_hr_update" on public.form_submissions;
+create policy "submissions_hr_update" on public.form_submissions
+for update to authenticated using (public.is_peopleos_hr()) with check (public.is_peopleos_hr());
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles to authenticated;
+grant select, insert, update, delete on public.employees to authenticated;
+grant select, insert, update, delete on public.departments to authenticated;
+grant select, insert, update, delete on public.attendance to authenticated;
+grant select, insert, update, delete on public.leave_requests to authenticated;
+grant select, insert, update, delete on public.forms to authenticated;
+grant select, insert, update, delete on public.form_submissions to authenticated;
