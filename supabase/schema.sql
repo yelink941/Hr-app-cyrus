@@ -10,6 +10,24 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- Support both HR and Admin managers in PeopleOS.
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check
+  check (role in ('HR', 'Admin', 'Employee'));
+
+create or replace function public.is_peopleos_hr()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and role in ('HR', 'Admin')
+  );
+$;
+
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
