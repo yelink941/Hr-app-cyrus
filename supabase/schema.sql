@@ -59,6 +59,11 @@ create table if not exists public.employees (
   created_at timestamptz not null default now()
 );
 
+-- Each employee is assigned an office and an individual geofence radius by HR.
+alter table public.employees add column if not exists office_latitude double precision;
+alter table public.employees add column if not exists office_longitude double precision;
+alter table public.employees add column if not exists allowed_radius_meters integer not null default 100;
+
 create table if not exists public.departments (
   name text primary key,
   created_at timestamptz not null default now()
@@ -80,6 +85,78 @@ alter table public.attendance add column if not exists check_in_latitude double 
 alter table public.attendance add column if not exists check_in_longitude double precision;
 alter table public.attendance add column if not exists check_out_latitude double precision;
 alter table public.attendance add column if not exists check_out_longitude double precision;
+
+-- Enforce the assigned employee geofence in the database as well as in the UI.
+-- Location is checked only for attendance check-in/check-out submissions.
+create or replace function public.enforce_peopleos_attendance_geofence()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  office_lat double precision;
+  office_lon double precision;
+  allowed_radius integer;
+  actual_lat double precision;
+  actual_lon double precision;
+  distance_m double precision;
+  lat1 double precision;
+  lat2 double precision;
+  dlat double precision;
+  dlon double precision;
+  hav double precision;
+begin
+  if public.is_peopleos_hr() then
+    return new;
+  end if;
+
+  select e.office_latitude, e.office_longitude, e.allowed_radius_meters
+    into office_lat, office_lon, allowed_radius
+  from public.employees e
+  where lower(e.email) = lower(new.employee_email)
+  limit 1;
+
+  if office_lat is null or office_lon is null then
+    raise exception 'Your HR administrator has not assigned an office location.';
+  end if;
+
+  if tg_op = 'INSERT' then
+    actual_lat := new.check_in_latitude;
+    actual_lon := new.check_in_longitude;
+  elsif new.check_out is distinct from old.check_out then
+    actual_lat := new.check_out_latitude;
+    actual_lon := new.check_out_longitude;
+  else
+    return new;
+  end if;
+
+  if actual_lat is null or actual_lon is null then
+    raise exception 'GPS coordinates are required for attendance.';
+  end if;
+
+  lat1 := radians(office_lat);
+  lat2 := radians(actual_lat);
+  dlat := radians(actual_lat - office_lat);
+  dlon := radians(actual_lon - office_lon);
+  hav := power(sin(dlat / 2), 2)
+       + cos(lat1) * cos(lat2) * power(sin(dlon / 2), 2);
+  distance_m := 6371000 * 2 * asin(least(1, sqrt(hav)));
+
+  if distance_m > coalesce(allowed_radius, 100) then
+    raise exception 'Attendance denied: you are % meters from your assigned office; allowed radius is % meters.',
+      round(distance_m)::integer, coalesce(allowed_radius, 100);
+  end if;
+
+  return new;
+end;
+$;
+
+drop trigger if exists peopleos_attendance_geofence on public.attendance;
+create trigger peopleos_attendance_geofence
+before insert or update of check_out, check_out_latitude, check_out_longitude
+on public.attendance
+for each row execute function public.enforce_peopleos_attendance_geofence();
 
 create table if not exists public.leave_requests (
   id text primary key,
