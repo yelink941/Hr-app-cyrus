@@ -21,7 +21,7 @@ function Recenter({ position }) {
 }
 
 export default function OfficeMapPicker({ initialLatitude, initialLongitude, initialRadius = 100, onClose, onSave }) {
-  const hasInitial = Number.isFinite(Number(initialLatitude)) && Number.isFinite(Number(initialLongitude));
+  const hasInitial = initialLatitude !== null && initialLatitude !== undefined && initialLongitude !== null && initialLongitude !== undefined && Number.isFinite(Number(initialLatitude)) && Number.isFinite(Number(initialLongitude));
   const [position, setPosition] = useState(hasInitial ? { lat: Number(initialLatitude), lng: Number(initialLongitude) } : { lat: 16.8661, lng: 96.1951 });
   const [radius, setRadius] = useState(Number(initialRadius) || 100);
   const [query, setQuery] = useState("");
