@@ -79,7 +79,7 @@ export default function OfficeMapPicker({ initialLatitude, initialLongitude, ini
         <Circle center={center} radius={radius} pathOptions={{ color: "#5268d8", fillColor: "#5268d8", fillOpacity: 0.13 }}/>
       </MapContainer>
       <div className="office-map-details"><div><small>LATITUDE</small><b>{position.lat.toFixed(7)}</b></div><div><small>LONGITUDE</small><b>{position.lng.toFixed(7)}</b></div><label>Allowed radius<select value={radius} onChange={e => setRadius(Number(e.target.value))}><option value="50">50 meters</option><option value="100">100 meters</option><option value="200">200 meters</option><option value="300">300 meters</option><option value="500">500 meters</option></select></label></div>
-      <p className="office-map-note">Employees can check in and check out only when they are within the allowed distance from this office. Map data © OpenStreetMap contributors.</p>
+      <p className="office-map-note">Employees can check in and check out only when they are within the allowed distance from this office. Map imagery and attribution are provided by the selected map provider.</p>
       <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button type="button" className="primary" onClick={save} disabled={saving}>{saving ? "Saving…" : "Use this office location"}</button></footer>
     </section>
   </div>;
