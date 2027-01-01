@@ -33,7 +33,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 begin
   insert into public.profiles (id, full_name, role)
   values (
@@ -44,7 +44,7 @@ begin
   on conflict (id) do nothing;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists on_auth_user_created_peopleos on auth.users;
 create trigger on_auth_user_created_peopleos
@@ -57,12 +57,12 @@ language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $
   select exists (
     select 1 from public.profiles
     where id = (select auth.uid()) and role in ('HR', 'Admin')
   );
-$$;
+$;
 
 create table if not exists public.employees (
   id text primary key,
