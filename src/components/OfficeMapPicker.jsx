@@ -23,6 +23,7 @@ function Recenter({ position }) {
 export default function OfficeMapPicker({ initialLatitude, initialLongitude, initialRadius = 100, onClose, onSave }) {
   const hasInitial = initialLatitude !== null && initialLatitude !== undefined && initialLongitude !== null && initialLongitude !== undefined && Number.isFinite(Number(initialLatitude)) && Number.isFinite(Number(initialLongitude));
   const [position, setPosition] = useState(hasInitial ? { lat: Number(initialLatitude), lng: Number(initialLongitude) } : { lat: 16.8661, lng: 96.1951 });
+  const [mapStyle, setMapStyle] = useState("street");
   const [radius, setRadius] = useState(Number(initialRadius) || 100);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -68,8 +69,11 @@ export default function OfficeMapPicker({ initialLatitude, initialLongitude, ini
       <header className="office-map-head"><div><span>OFFICE SETTINGS</span><h2>Choose office location</h2><p>Click the map or drag the marker to set the exact office position.</p></div><button type="button" className="x" onClick={onClose} aria-label="Close">×</button></header>
       <div className="office-map-search"><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search office address or place..." aria-label="Search office address"/><button type="button" className="secondary" onClick={useMyLocation} disabled={locating}>{locating ? "Locating…" : "Use my location"}</button></div>
       {(loading || error || results.length > 0) && <div className="office-map-results">{loading && <p>Searching…</p>}{error && <p>{error}</p>}{results.map(item => <button type="button" key={item.place_id} onClick={() => { setPosition({ lat: Number(item.lat), lng: Number(item.lon) }); setQuery(item.display_name); setResults([]); }}>{item.display_name}</button>)}</div>}
+      <div className="office-map-style-control"><span>Map style</span><div role="group" aria-label="Map style">{[{ value: "street", label: "Street" }, { value: "satellite", label: "Satellite" }, { value: "hybrid", label: "Hybrid" }].map(option => <button key={option.value} type="button" className={mapStyle === option.value ? "active" : ""} aria-pressed={mapStyle === option.value} onClick={() => setMapStyle(option.value)}>{option.label}</button>)}</div></div>
       <MapContainer center={center} zoom={hasInitial ? 16 : 12} scrollWheelZoom className="office-leaflet-map">
-        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
+        {mapStyle === "street" && <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>}
+        {(mapStyle === "satellite" || mapStyle === "hybrid") && <TileLayer attribution='Imagery &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community' url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" maxZoom={19}/>}
+        {mapStyle === "hybrid" && <TileLayer attribution='Labels &copy; Esri' url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}" maxZoom={19}/>} 
         <MapClick onPick={setPosition}/><Recenter position={center}/>
         <Marker position={center} icon={markerIcon} draggable eventHandlers={{ dragend: e => { const p = e.target.getLatLng(); setPosition({ lat: p.lat, lng: p.lng }); } }}/>
         <Circle center={center} radius={radius} pathOptions={{ color: "#5268d8", fillColor: "#5268d8", fillOpacity: 0.13 }}/>
