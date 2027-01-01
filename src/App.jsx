@@ -37,6 +37,7 @@ export default function App(){
  const [page,setPage]=useState("Overview"),[employees,setEmployees]=useState(()=>load("peopleos_employees",seed)),[requests,setRequests]=useState(()=>load("peopleos_requests",seedRequests));
  const [departments,setDepartments]=useState(()=>load("peopleos_departments",seedDepartments)),[attendance,setAttendance]=useState(()=>load("peopleos_attendance",[])),[forms,setForms]=useState(()=>load("peopleos_forms",seedForms)),[submissions,setSubmissions]=useState(()=>load("peopleos_submissions",[]));
  const [user,setUser]=useState(null),[authReady,setAuthReady]=useState(false),[authError,setAuthError]=useState(""),[authMode,setAuthMode]=useState("login"),[search,setSearch]=useState(""),[modal,setModal]=useState(""),[editing,setEditing]=useState(null),[mobile,setMobile]=useState(false),[toast,setToast]=useState(""),[formDraft,setFormDraft]=useState({title:"",description:"",fields:[{id:Date.now(),label:"",type:"text",required:false}]}),[selectedForm,setSelectedForm]=useState(null);
+ const [officeMapOpen,setOfficeMapOpen]=useState(false),[officeDraft,setOfficeDraft]=useState({latitude:null,longitude:null,radius:100});
  useEffect(()=>{
   if(!isSupabaseConfigured||!supabase){setAuthReady(true);return;}
   let alive=true;
